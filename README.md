@@ -1,6 +1,7 @@
 # 🧩 eLTER-RI Controlled Vocabulary – Controlled Lists (CL)
 
 [![FAIR RDF Generation](https://github.com/LTER-Europe/elter_cl/actions/workflows/sheet2rdf.yml/badge.svg?branch=main)](https://github.com/LTER-Europe/elter_cl/actions/workflows/sheet2rdf.yml)
+[![DOI](https://img.shields.io/badge/DOI-10.48373%2F0PWD--C575-blue.svg)](https://doi.org/10.48373/41bz-fd17)
 
 The **Controlled Lists (CL)** vocabulary provides a collection of standardised term lists used across the [eLTER Research Infrastructure](https://elter-ri.eu/).  
 It supports interoperability and harmonisation of metadata across eLTER components such as [DEIMS-SDR](https://deims.org), the eLTER Data Portal, and other services of the eLTER Cyberinfrastructure.  
