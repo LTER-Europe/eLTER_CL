@@ -1,15 +1,12 @@
 import os
+import re
 import requests
 
 FILE_NAME = os.environ['FILE_NAME']
 
+# NOTE: all other prefixes (rdfs, owl, schema, iop, puv, sosa, skos) are declared
+# in the ConceptScheme sheet and written by xls2rdf: do not repeat them here.
 RENDERING_UPDATE = """@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix schema: <http://schema.org/>.
-@prefix iop:   <https://w3id.org/iadopt/ont/> .
-@prefix puv: <https://w3id.org/env/puv#> .
-@prefix sosa: <http://www.w3.org/ns/sosa/> .
 
 iop:constrains  a     owl:ObjectProperty ;
         rdfs:comment  "A Constraint constrains an Entity having a role in the Variable description." ;
@@ -52,14 +49,14 @@ iop:hasProperty  a    owl:ObjectProperty ;
 puv:uom
   a owl:ObjectProperty ;
   rdfs:comment "scale or unit of measurement" ;
-  rdfs:label "unit-of-measurement " ;
+  rdfs:label "unit-of-measurement" ;
   rdfs:range puv:UnitOfMeasurement .
 
 puv:statistic
   a owl:ObjectProperty ;
   rdfs:comment "statistical treatment" ;
   rdfs:domain puv:Parameter ;
-  rdfs:label "statistic " ;
+  rdfs:label "statistic" ;
   rdfs:range puv:ParameterStatistic .
 
 puv:method
@@ -68,7 +65,7 @@ puv:method
   rdfs:label "method" ;
   rdfs:range puv:Method .
 
-sosa:madeBySensor 
+sosa:madeBySensor
   a owl:ObjectProperty ;
   rdfs:label "made by sensor"@en ;
   skos:definition "Relation between an Observation and the Sensor which made the Observation."@en ;
@@ -77,6 +74,7 @@ sosa:madeBySensor
   schema:rangeIncludes sosa:Sensor ;
   owl:inverseOf sosa:madeObservation ;
   rdfs:isDefinedBy sosa: .
+
 """
 
 vocab_file = open(f"./{FILE_NAME}.ttl", "r")
@@ -84,6 +82,23 @@ vocab = vocab_file.read()
 vocab_file.close()
 
 vocab = vocab.replace("@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .", RENDERING_UPDATE)
+
+# The vocabulary is both a SKOS concept scheme and an OWL ontology (needed by OntoPortal / FAIR metadata).
+# Added here, NOT as an rdf:type row in the sheet: an explicit rdf:type row makes xls2rdf drop
+# skos:Concept / skos:inScheme / skos:hasTopConcept. The scheme IRI is read from the TTL itself.
+m = re.search(r'^(<[^>]+>) a skos:ConceptScheme', vocab, re.M)
+if m and (m.group(1) + " a owl:Ontology") not in vocab:
+    vocab += "\n" + m.group(1) + " a owl:Ontology .\n"
+
+# Fix datatypes of the ConceptScheme header values (xls2rdf -l en tags every header literal with @en).
+# Concept-level dates are already typed via the "dct:created^^xsd:date" column headers, so only the header matches.
+vocab = re.sub(r'dct:(created|modified) "(\d{4}-\d{2}-\d{2})"@en', r'dct:\1 "\2"^^xsd:date', vocab)
+vocab = re.sub(r'owl:versionInfo "([^"]+)"@en', r'owl:versionInfo "\1"', vocab)
+vocab = re.sub(r'vann:preferredNamespacePrefix "([^"]+)"@en', r'vann:preferredNamespacePrefix "\1"', vocab)
+vocab = vocab.replace('dct:language "en"@en', 'dct:language <http://id.loc.gov/vocabulary/iso639-1/en>')
+
+# Safety net: if xls2rdf did not expand the mod: prefix, it writes <mod:competencyQuestion> as a bogus IRI.
+vocab = vocab.replace('<mod:competencyQuestion>', '<https://w3id.org/mod#competencyQuestion>')
 
 vocab_file = open(f"./{FILE_NAME}.ttl", "w")
 vocab_file.write(vocab)
